@@ -93,7 +93,8 @@ export interface Lesson {
   slot: SlotRef | null
   tracking: LessonTracking
   /** delete — bekor qilingan darsni o'chirish (faqat Administrator). */
-  can: { start: boolean; end: boolean; delete: boolean }
+  /** sync — "Zoom hisobotini yangilash" (dars tugaganidan keyin 48 soat ichida). */
+  can: { start: boolean; end: boolean; delete: boolean; sync: boolean }
   created_at: string
 }
 

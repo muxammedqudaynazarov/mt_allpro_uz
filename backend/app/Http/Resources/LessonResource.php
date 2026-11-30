@@ -54,6 +54,8 @@ class LessonResource extends JsonResource
                 'start' => (bool) $user?->can('start', $this->resource),
                 'end' => (bool) $user?->can('end', $this->resource),
                 'delete' => (bool) $user?->can('delete', $this->resource),
+                // Zoom hisobotini qo'lda yangilash — dars tugaganidan keyin 48 soat ichida.
+                'sync' => $this->resource->canResyncAttendance(),
             ],
             'created_at' => $this->created_at?->toIso8601String(),
         ];

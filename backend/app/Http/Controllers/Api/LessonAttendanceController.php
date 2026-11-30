@@ -43,6 +43,7 @@ class LessonAttendanceController extends Controller
     {
         Gate::authorize('view', $lesson);
         abort_if(! $lesson->zoom_meeting_id || ($lesson->isOpen() && $lesson->zoom_state !== Lesson::ZOOM_ENDED), 422, __('Davomat dars tugagandan keyin olinadi.'));
+        abort_unless($lesson->canResyncAttendance(), 422, __('Zoom hisobotini dars tugaganidan keyin :hours soat ichida yangilash mumkin.', ['hours' => Lesson::RESYNC_HOURS]));
 
         try {
             $ready = $sync->handle($lesson);

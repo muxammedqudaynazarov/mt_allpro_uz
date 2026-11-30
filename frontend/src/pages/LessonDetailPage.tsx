@@ -223,7 +223,8 @@ export default function LessonDetailPage() {
   const byGroups = lesson.is_lecture && data.groups.length > 1
   const unassigned = data.unassigned ?? []
   const finished = lesson.status === 'finished' || tracking.state === 'ended' || tracking.state === 'missed'
-  const canSync = finished && tracking.state !== 'started'
+  // Dars tugaganidan 48 soat o'tgach — tugma ko'rinmaydi (server ham qabul qilmaydi).
+  const canSync = finished && tracking.state !== 'started' && lesson.can.sync
 
   // Umumiy vaqt o'qi: dars Zoom'da boshlangan va tugagan vaqt (bo'lmasa — jadval).
   const from = new Date(tracking.started_at ?? lesson.starts_at).getTime()

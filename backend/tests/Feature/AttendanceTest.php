@@ -345,6 +345,21 @@ class AttendanceTest extends TestCase
         $this->assertNotContains($vali->id, array_column($students, 'student_id'));
     }
 
+    public function test_manual_report_refresh_is_allowed_for_48_hours_after_lesson(): void
+    {
+        $this->fakeZoomReports();
+        $lesson = $this->lesson(['zoom_state' => Lesson::ZOOM_ENDED, 'status' => LessonStatus::Finished, 'zoom_ended_at' => Carbon::parse('2026-11-17 15:48', 'Asia/Tashkent')]);
+
+        $this->travelTo(Carbon::parse('2026-11-19 15:40', 'Asia/Tashkent'));
+        $this->actingAsUser($lesson->teacher)->getJson("/api/lessons/{$lesson->id}/attendance")->assertJsonPath('data.lesson.can.sync', true);
+        $this->actingAsUser($lesson->teacher)->postJson("/api/lessons/{$lesson->id}/attendance/sync")->assertOk();
+
+        // 48 soatdan keyin — tugma yo'q, server ham qabul qilmaydi.
+        $this->travelTo(Carbon::parse('2026-11-19 15:49', 'Asia/Tashkent'));
+        $this->actingAsUser($lesson->teacher)->getJson("/api/lessons/{$lesson->id}/attendance")->assertJsonPath('data.lesson.can.sync', false);
+        $this->actingAsUser($lesson->teacher)->postJson("/api/lessons/{$lesson->id}/attendance/sync")->assertStatus(422);
+    }
+
     public function test_report_shows_start_delay_and_missed_lessons(): void
     {
         $this->fakeZoomReports();

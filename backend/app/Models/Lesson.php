@@ -37,6 +37,9 @@ class Lesson extends Model
 
     public const ZOOM_MISSED = 'missed';
 
+    /** Zoom hisobotini qo'lda yangilash dars tugaganidan keyin shuncha soat ichida mumkin. */
+    public const RESYNC_HOURS = 48;
+
     /** Ma'ruzaga birga qo'shiladigan guruhlar soni chegarasi. */
     public const MAX_LECTURE_GROUPS = 6;
 
@@ -279,6 +282,14 @@ class Lesson extends Model
         $ids = collect($groupIds)->map(fn ($id) => (int) $id)->push((int) $this->group_id)->unique()->values()->all();
         $this->groups()->sync($ids);
         $this->unsetRelation('groups');
+    }
+
+    /** "Zoom hisobotini yangilash": Zoom uchrashuvi bor va tugaganiga 48 soat bo'lmagan. */
+    public function canResyncAttendance(): bool
+    {
+        $ended = $this->zoom_ended_at ?? $this->ended_at ?? $this->ends_at;
+
+        return (bool) $this->zoom_meeting_id && $ended !== null && $ended->gt(now()->subHours(self::RESYNC_HOURS));
     }
 
     public function durationMinutes(): int
