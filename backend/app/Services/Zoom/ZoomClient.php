@@ -125,6 +125,17 @@ class ZoomClient
         return $response->successful() ? $response->json('start_url') : null;
     }
 
+    /** Uchrashuvni Zoom'dan o'chiradi (allaqachon yo'q bo'lsa — xato emas). */
+    public function deleteMeeting(ZoomAccount $account, string $meetingId): void
+    {
+        $response = $this->send($account, 'delete', '/meetings/'.rawurlencode($meetingId));
+        if ($response->successful() || $response->status() === 404) {
+            return;
+        }
+
+        $this->fail(__('Zoom uchrashuvini oʻchirib boʻlmadi'), $response, ['meeting' => $meetingId]);
+    }
+
     /**
      * Uchrashuvni yakunlaydi. Uchrashuv hali boshlanmagan bo'lsa, uni bekor qiladi.
      * Zoom'da allaqachon yo'q bo'lgan uchrashuv xato hisoblanmaydi.

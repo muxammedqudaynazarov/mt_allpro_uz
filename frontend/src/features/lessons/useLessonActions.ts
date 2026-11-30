@@ -33,6 +33,7 @@ export function useLessonActions() {
     queryClient.invalidateQueries({ queryKey: ['lessons'] })
     queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     queryClient.invalidateQueries({ queryKey: ['lesson-options'] })
+    queryClient.invalidateQueries({ queryKey: ['calendar'] })
   }
 
   const start = useMutation({
@@ -65,5 +66,15 @@ export function useLessonActions() {
     onError: (error) => toast.error(errorMessage(error, t('Darsni yakunlab boʻlmadi.'))),
   })
 
-  return { start, end, invalidate }
+  // Bekor qilingan darsni o'chirish (Administrator).
+  const remove = useMutation({
+    mutationFn: async (lesson: Lesson) => api.delete(`/api/lessons/${lesson.id}`),
+    onSuccess: () => {
+      toast.success(t('Dars oʻchirildi'))
+      invalidate()
+    },
+    onError: (error) => toast.error(errorMessage(error, t('Darsni oʻchirib boʻlmadi.'))),
+  })
+
+  return { start, end, remove, invalidate }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Play, Send, Square } from 'lucide-react'
+import { Copy, Play, Send, Square, Trash2 } from 'lucide-react'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Lesson } from '@/lib/types'
@@ -7,12 +7,46 @@ import { copyText, telegramShareUrl, useLessonActions } from './useLessonActions
 import { useT } from '@/i18n/I18nProvider'
 import { groupsLabel } from '@/lib/groups'
 
-export function LessonActions({ lesson, compact = false }: { lesson: Lesson; compact?: boolean }) {
+export function LessonActions({ lesson, compact = false, onDeleted }: { lesson: Lesson; compact?: boolean; onDeleted?: () => void }) {
   const t = useT()
-  const { start, end } = useLessonActions()
+  const { start, end, remove } = useLessonActions()
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const active = lesson.status === 'live' || lesson.status === 'scheduled'
-  if (!active) return null
+
+  // Bekor qilingan dars: Administrator o'chira oladi.
+  if (!active) {
+    if (!lesson.can.delete) return null
+    return (
+      <>
+        <Button size={compact ? 'sm' : 'md'} variant="ghost" className="text-onair-600 hover:bg-onair-50" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>
+          {t('Oʻchirish')}
+        </Button>
+        <ConfirmDialog
+          open={confirmDelete}
+          title={t('Bekor qilingan darsni oʻchirasizmi?')}
+          description={
+            lesson.series_id
+              ? t('Dars roʻyxat va kalendardan butunlay oʻchiriladi. Bu haftalik dars kuni — kalendarda shu kun “bekor qilingan” boʻlib qoladi, tizim darsni qayta yaratmaydi.')
+              : t('Dars roʻyxat va kalendardan butunlay oʻchiriladi. Zoom’dagi uchrashuv qolgan boʻlsa, u ham oʻchiriladi.')
+          }
+          confirmLabel={t('Oʻchirish')}
+          tone="danger"
+          loading={remove.isPending}
+          onClose={() => setConfirmDelete(false)}
+          onConfirm={() =>
+            remove.mutate(lesson, {
+              onSuccess: () => {
+                setConfirmDelete(false)
+                onDeleted?.()
+              },
+              onError: () => setConfirmDelete(false),
+            })
+          }
+        />
+      </>
+    )
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2">

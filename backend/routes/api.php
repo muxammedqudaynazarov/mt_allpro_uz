@@ -54,6 +54,8 @@ Route::middleware(['auth:sanctum', 'account', 'presence', 'throttle:api'])->grou
         Route::post('/lessons', [LessonController::class, 'store'])->middleware('throttle:lesson-create');
         Route::post('/lessons/{lesson}/start', [LessonController::class, 'start']);
         Route::post('/lessons/{lesson}/end', [LessonController::class, 'end']);
+        // Bekor qilingan darsni o'chirish — faqat Administrator (LessonPolicy::delete).
+        Route::delete('/lessons/{lesson}', [LessonController::class, 'destroy']);
         Route::get('/lessons/{lesson}/live', [MonitorController::class, 'participants']);
         Route::get('/lessons/{lesson}/recordings', [RecordingController::class, 'lesson']);
         Route::get('/recordings', [RecordingController::class, 'index']);

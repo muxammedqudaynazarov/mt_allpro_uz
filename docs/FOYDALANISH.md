@@ -81,6 +81,8 @@ Bosh sahifadagi **"Efirda"** paneli hozir davom etayotgan darslarni ko'rsatadi: 
 
 **Yakunlash** tugmasi Zoom uchrashuvini barcha ishtirokchilar uchun yopadi. Hali boshlanmagan dars yakunlansa, u **"Bekor qilingan"** bo'ladi. Vaqti tugagan dars avtomatik **"Yakunlangan"** holatiga o'tadi.
 
+**Bekor qilingan darsni o'chirish** (faqat Administrator): darslar ro'yxatida yoki dars sahifasida bekor qilingan dars yonidagi **O'chirish** tugmasi. Dars ro'yxat, kalendar va hisobotlardan butunlay o'chiriladi, Zoom'da uchrashuv qolgan bo'lsa — u ham. Haftalik darsning kuni bo'lsa, kalendarda shu kun "bekor qilingan" bo'lib qoladi va tizim darsni qayta yaratmaydi. O'tkazilgan yoki rejalashtirilgan darslarni o'chirib bo'lmaydi.
+
 > Host havolasi faqat sizga beriladi va har safar yangidan olinadi. Uni boshqalarga yubormang. Talabalarga faqat **talabalar havolasini** yuboring.
 
 ### Darslar ro'yxati

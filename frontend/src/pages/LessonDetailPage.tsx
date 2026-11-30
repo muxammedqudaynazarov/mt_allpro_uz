@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Download, RefreshCw, UserRoundX, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -168,6 +168,7 @@ function GroupHeading({ group, count, link }: { group: GroupRef; count: number; 
 export default function LessonDetailPage() {
   const t = useT()
   const { id } = useParams()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [sort, setSort] = useState<Sort>('name')
 
@@ -319,7 +320,7 @@ export default function LessonDetailPage() {
                 {t('Zoom hisobotini yangilash')}
               </Button>
             )}
-            <LessonActions lesson={lesson} />
+            <LessonActions lesson={lesson} onDeleted={() => navigate('/lessons', { replace: true })} />
           </>
         }
       />

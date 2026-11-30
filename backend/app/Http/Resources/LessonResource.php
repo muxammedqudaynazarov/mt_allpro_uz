@@ -53,6 +53,7 @@ class LessonResource extends JsonResource
             'can' => [
                 'start' => (bool) $user?->can('start', $this->resource),
                 'end' => (bool) $user?->can('end', $this->resource),
+                'delete' => (bool) $user?->can('delete', $this->resource),
             ],
             'created_at' => $this->created_at?->toIso8601String(),
         ];

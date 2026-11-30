@@ -287,6 +287,8 @@
     "Dars :minutes daqiqadan soʻng boshlanadi": "Sabaq :minutes minuttan soń baslanadı",
     "Dars hozir boshlanadi": "Sabaq házir baslanadı",
     "Zoom avtomatik yakunlanadi:": "Zoom avtomat túrde juwmaqlanadı:",
+    "Bekor qilingan dars oʻchirildi: :group, :time": "Biykar etilgen sabaq óshirildi: :group, :time",
+    "Zoom uchrashuvini oʻchirib boʻlmadi": "Zoom ushırasıwın óshirip bolmadı",
     "Video yozuvni yuklab boʻlmadi (HTTP :status).": "Video jazbanı júklep bolmadı (HTTP :status).",
     "Zoom akkaunt topilmadi.": "Zoom akkaunt tabılmadı.",
     "Zoom’da bu yozuv topilmadi (oʻchirilgan boʻlishi mumkin).": "Zoom’da bul jazba tabılmadı (óshirilgen bolıwı múmkin).",

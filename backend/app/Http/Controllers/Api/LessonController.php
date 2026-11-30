@@ -6,15 +6,18 @@ use App\Actions\CreateLesson;
 use App\Actions\CreateSeries;
 use App\Actions\EndLesson;
 use App\Enums\LessonStatus;
+use App\Exceptions\ExternalServiceException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LessonResource;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\LessonSeries;
+use App\Models\LessonSeriesSkip;
 use App\Models\LessonSlot;
 use App\Models\Semester;
 use App\Models\ZoomHost;
 use App\Services\Zoom\ZoomClient;
+use App\Support\Audit;
 use App\Support\HostAvailability;
 use App\Support\HostDisplayName;
 use App\Support\LessonDays;
@@ -27,9 +30,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class LessonController extends Controller
 {
@@ -159,6 +164,38 @@ class LessonController extends Controller
     }
 
     /** Zoom'dan yangi host havolasini olib beradi (saqlangan ZAK 2 soatda eskiradi). */
+    /**
+     * Bekor qilingan darsni o'chirish (Administrator). Zoom'dagi uchrashuv (qolgan bo'lsa) ham
+     * o'chiriladi. Haftalik darsning kuni bo'lsa — shu kun "bekor qilingan" bo'lib qoladi,
+     * tizim darsni qayta yaratmaydi.
+     */
+    public function destroy(Request $request, Lesson $lesson, ZoomClient $zoom): Response
+    {
+        Gate::authorize('delete', $lesson);
+        $lesson->load(['group', 'groups', 'teacher', 'zoomAccount']);
+
+        if ($lesson->zoom_meeting_id && $lesson->zoomAccount) {
+            try {
+                $zoom->deleteMeeting($lesson->zoomAccount, (string) $lesson->zoom_meeting_id);
+            } catch (ExternalServiceException $e) {
+                Log::warning('Bekor qilingan darsning Zoom uchrashuvini oʻchirib boʻlmadi', ['lesson' => $lesson->id, 'error' => $e->getMessage()]);
+            }
+        }
+        if ($lesson->lesson_series_id) {
+            LessonSeriesSkip::firstOrCreate(
+                ['lesson_series_id' => $lesson->lesson_series_id, 'date' => $lesson->starts_at->toDateString()],
+                ['created_by_id' => $request->user()->id],
+            );
+        }
+
+        $replace = ['group' => $lesson->groupsLabel(), 'time' => $lesson->starts_at->format('d.m.Y H:i')];
+        $meta = ['lesson_id' => $lesson->id, 'teacher_id' => $lesson->user_id, 'zoom_meeting_id' => $lesson->zoom_meeting_id];
+        $lesson->delete();
+        Audit::log('lesson.deleted', 'Bekor qilingan dars oʻchirildi: :group, :time', null, $meta, $request->user(), $replace);
+
+        return response()->noContent();
+    }
+
     public function start(Request $request, Lesson $lesson, ZoomClient $zoom, HostDisplayName $hostName): JsonResponse
     {
         Gate::authorize('start', $lesson);

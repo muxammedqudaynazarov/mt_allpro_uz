@@ -92,7 +92,8 @@ export interface Lesson {
   record: boolean
   slot: SlotRef | null
   tracking: LessonTracking
-  can: { start: boolean; end: boolean }
+  /** delete — bekor qilingan darsni o'chirish (faqat Administrator). */
+  can: { start: boolean; end: boolean; delete: boolean }
   created_at: string
 }
 
