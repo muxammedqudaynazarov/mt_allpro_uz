@@ -40,7 +40,7 @@ function Axis({ from, to }: { from: number; to: number }) {
 
 function StudentRow({ row, from, to, presence, muted = false }: { row: AttendanceRow; from: number; to: number; presence: number; muted?: boolean }) {
   const t = useT()
-  const otherNames = row.names.filter((name) => name !== row.name)
+  const otherNames = row.names.filter((name) => name !== row.name && name !== row.full_name)
   // Qatnashgan hisoblanish chegarasidan kam: darsda bo'lmagan hisoblanadi — xira matn, boshqa rangdagi chiziq.
   const below = !muted && row.percent !== null && row.percent < presence
   return (
@@ -49,12 +49,13 @@ function StudentRow({ row, from, to, presence, muted = false }: { row: Attendanc
       title={below ? t('Qatnashgan hisoblanmaydi: {percent}% (chegara {presence}%)', { percent: row.percent ?? 0, presence }) : undefined}
     >
       <div className="min-w-0">
-        <p className={cn('font-medium break-words md:truncate', below ? 'text-steel-500' : 'text-ink-900')} title={row.name}>
+        <p className={cn('font-medium break-words md:truncate', below ? 'text-steel-500' : 'text-ink-900')} title={row.full_name}>
           {row.name}
         </p>
-        {otherNames.length > 0 && (
-          <p className="truncate text-sm text-steel-500" title={otherNames.join(', ')}>
-            {t('Zoom’da: {names}', { names: otherNames.join(', ') })}
+        {/* To'liq F.I.Sh. (qisqa ism bilan bir xil bo'lmasa); Zoom'dagi ismlar — sichqoncha ustiga borganda. */}
+        {row.full_name !== row.name && (
+          <p className="truncate text-xs text-steel-500" title={otherNames.length ? `${row.full_name}\n${t('Zoom’da: {names}', { names: otherNames.join(', ') })}` : row.full_name}>
+            {row.full_name}
           </p>
         )}
       </div>

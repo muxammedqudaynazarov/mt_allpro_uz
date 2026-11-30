@@ -112,7 +112,7 @@ class LessonAttendanceController extends Controller
         $lecture = $lesson->is_lecture;
         $groupNames = $lesson->groupList()->pluck('name', 'id');
         $rows = $this->students($lesson)->where('ignored', false)
-            ->sortBy(fn (array $row) => ($lecture ? $groupNames->keys()->search($row['group_id']).'|' : '').mb_strtolower($row['name']))
+            ->sortBy(fn (array $row) => ($lecture ? $groupNames->keys()->search($row['group_id']).'|' : '').mb_strtolower($row['full_name']))
             ->values();
         $unassigned = $lecture ? $this->unassigned($lesson) : collect();
         $host = ZoomParticipation::query()->where('lesson_id', $lesson->id)->where('is_host', true)->min('joined_at');
@@ -139,7 +139,7 @@ class LessonAttendanceController extends Controller
 
             foreach ($rows as $row) {
                 $xlsx->row([
-                    $row['name'],
+                    $row['full_name'],
                     ...($lecture ? [$groupNames->get($row['group_id'], '—')] : []),
                     implode(', ', $row['names']),
                     $row['first_joined_at']?->format('H:i'),
@@ -230,7 +230,9 @@ class LessonAttendanceController extends Controller
             ->map(fn (LessonAttendance $row) => [
                 'student_id' => $row->student_id,
                 'group_id' => $row->student->group_id,
-                'name' => $row->student->displayName(),
+                // Ro'yxatda qisqa: "AMINBAYEVA D.X."; to'liq F.I.Sh. — ostida va Excel'da.
+                'name' => $row->student->shortName(),
+                'full_name' => $row->student->displayName(),
                 'ignored' => $row->student->is_ignored,
                 'names' => $names->get($row->student_id, collect())->pluck('name')->map(fn (string $name) => PersonName::upper($name))->unique()->values()->all(),
                 'first_joined_at' => $row->first_joined_at,
@@ -240,7 +242,7 @@ class LessonAttendanceController extends Controller
                 'percent' => $lessonSeconds > 0 ? min(100, (int) round($row->seconds * 100 / $lessonSeconds)) : null,
                 'sessions' => $row->sessions,
             ])
-            ->sortBy(fn (array $row) => mb_strtolower($row['name']))
+            ->sortBy(fn (array $row) => mb_strtolower($row['full_name']))
             ->values();
     }
 

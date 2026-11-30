@@ -345,6 +345,20 @@ class AttendanceTest extends TestCase
         $this->assertNotContains($vali->id, array_column($students, 'student_id'));
     }
 
+    public function test_hemis_names_are_shown_short_with_full_name(): void
+    {
+        $this->fakeZoomReports();
+        $lesson = $this->lesson(['zoom_state' => Lesson::ZOOM_ENDED, 'status' => LessonStatus::Finished]);
+        app(SyncLessonAttendance::class)->handle($lesson);
+        Student::where('name', 'Vali')->firstOrFail()->forceFill(['name' => 'Aminbayeva Dilnoza Xaytmurat qizi', 'hemis_id' => '1', 'hemis_synced_id' => '1'])->save();
+
+        $rows = collect($this->actingAsUser($lesson->teacher)->getJson("/api/lessons/{$lesson->id}/attendance")->json('data.students'))->keyBy('full_name');
+
+        $this->assertSame('AMINBAYEVA D.X.', $rows['AMINBAYEVA DILNOZA XAYTMURAT QIZI']['name']);
+        // Zoom'dan kelgan ism (HEMIS'dan olinmagan) o'zgarmaydi.
+        $this->assertSame('ALI VALIYEV', $rows['ALI VALIYEV']['name']);
+    }
+
     public function test_manual_report_refresh_is_allowed_for_48_hours_after_lesson(): void
     {
         $this->fakeZoomReports();

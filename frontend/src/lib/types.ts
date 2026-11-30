@@ -349,6 +349,8 @@ export interface ReportSummary {
 
 export interface AttendanceRow {
   student_id: number
+  /** name — qisqa ("AMINBAYEVA D.X."), full_name — to'liq F.I.Sh. */
+  full_name: string
   /** Talabaning guruhi (ma'ruzada guruhlar bo'yicha ajratiladi). */
   group_id: number
   name: string

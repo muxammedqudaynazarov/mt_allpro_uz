@@ -32,6 +32,20 @@ class Student extends Model
         return (string) PersonName::upper($this->name);
     }
 
+    /**
+     * Qisqa ism: "AMINBAYEVA D.X." — HEMIS'dan olingan to'liq F.I.Sh. uchun (familiya, ism,
+     * otasining ismi). Zoom'dan kelgan ism ("4A Ali", "Samsung A52") o'zgarishsiz qoladi.
+     */
+    public function shortName(): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $this->name)) ?: [];
+        if (! $this->hemis_synced_id || count($parts) < 2) {
+            return $this->displayName();
+        }
+
+        return PersonName::short($parts[0], $parts[1], $parts[2] ?? null);
+    }
+
     public function hemisStatus(): ?string
     {
         if (! $this->hemis_id) {
