@@ -91,6 +91,7 @@ Route::middleware(['auth:sanctum', 'account', 'presence', 'throttle:api'])->grou
 
             Route::get('/groups/{group}/students', [StudentController::class, 'index']);
             Route::post('/groups/{group}/students/merge', [StudentController::class, 'merge']);
+            Route::post('/groups/{group}/students/move', [StudentController::class, 'move']);
             Route::post('/groups/{group}/students/hemis-sync', [StudentController::class, 'hemisSync'])->middleware('throttle:10,1');
             Route::patch('/students/{student}', [StudentController::class, 'update']);
 

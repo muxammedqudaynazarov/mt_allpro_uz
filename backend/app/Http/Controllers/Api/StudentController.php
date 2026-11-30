@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\MergeStudents;
+use App\Actions\MoveStudents;
 use App\Actions\SyncStudentsFromHemis;
 use App\Http\Controllers\Controller;
 use App\Models\Group;
@@ -146,6 +147,27 @@ class StudentController extends Controller
         Gate::authorize('manageStudents', $group);
 
         return response()->json(['data' => $sync->handle($group)]);
+    }
+
+    /** Tanlangan talabalarni boshqa guruhga o'tkazish. */
+    public function move(Request $request, Group $group, MoveStudents $move): JsonResponse
+    {
+        Gate::authorize('manageStudents', $group);
+        $data = $request->validate([
+            'student_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'student_ids.*' => ['integer', 'distinct', Rule::exists('students', 'id')->where('group_id', $group->id)],
+            'group_id' => ['required', 'integer', Rule::notIn([$group->id]), Rule::exists('groups', 'id')->whereNull('deleted_at')->where('is_active', true)],
+        ], [
+            'group_id.required' => __('Guruhni tanlang.'),
+            'group_id.not_in' => __('Talabalar allaqachon shu guruhda.'),
+            'group_id.exists' => __('Tanlangan guruh topilmadi yoki nofaol.'),
+        ]);
+        $target = Group::findOrFail($data['group_id']);
+        Gate::authorize('manageStudents', $target);
+
+        $students = Student::query()->whereIn('id', $data['student_ids'])->with('group')->get();
+
+        return response()->json(['data' => $move->handle($students, $target, $request->user()) + ['group' => ['id' => $target->id, 'name' => $target->name]]]);
     }
 
     public function merge(Request $request, Group $group, MergeStudents $merge): JsonResponse

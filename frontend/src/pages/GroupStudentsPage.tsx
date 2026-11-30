@@ -1,18 +1,18 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, Combine, Eye, EyeOff, Pencil, RefreshCw, Search, UsersRound } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRightLeft, CheckCircle2, ChevronRight, Combine, Eye, EyeOff, Pencil, RefreshCw, Search, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, errorMessage, fieldErrors, isStatus } from '@/lib/api'
 import { addDays, formatDayMonth, formatDuration, isoDate } from '@/lib/format'
 import { upperName, upperNameInput } from '@/lib/name'
-import type { GroupStudentRow, GroupStudents } from '@/lib/types'
+import type { Group, GroupStudentRow, GroupStudents } from '@/lib/types'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/components/ui/cn'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Input } from '@/components/ui/Field'
+import { Input, Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader, Panel } from '@/components/ui/Page'
 import { SectionLoader } from '@/components/ui/Spinner'
@@ -124,6 +124,75 @@ function MergeModal({ groupId, students, onClose, onDone }: { groupId: number; s
   )
 }
 
+/** Tanlangan talabalarni boshqa guruhga o'tkazish. */
+function MoveModal({ groupId, students, onClose, onDone }: { groupId: number; students: GroupStudentRow[]; onClose: () => void; onDone: () => void }) {
+  const t = useT()
+  const queryClient = useQueryClient()
+  const [target, setTarget] = useState('')
+  const groups = useQuery({
+    queryKey: ['groups', 'all'],
+    queryFn: async () => (await api.get<{ data: Group[] }>('/api/groups')).data.data,
+  })
+  const options = (groups.data ?? []).filter((group) => group.is_active && group.id !== groupId)
+  const courses = [...new Set(options.map((group) => group.course))].sort((a, b) => a - b)
+  const move = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post<{ data: { moved: number; merged: number; group: { id: number; name: string } } }>(`/api/groups/${groupId}/students/move`, {
+          student_ids: students.map((student) => student.id),
+          group_id: Number(target),
+        })
+      ).data.data,
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['group-students'] })
+      queryClient.invalidateQueries({ queryKey: ['lesson-attendance'] })
+      toast.success(
+        result.merged
+          ? t('{count} ta talaba {group} guruhiga oʻtkazildi ({merged} tasi u yerdagi talaba bilan birlashtirildi)', { count: result.moved, group: result.group.name, merged: result.merged })
+          : t('{count} ta talaba {group} guruhiga oʻtkazildi', { count: result.moved, group: result.group.name }),
+      )
+      onDone()
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={students.length === 1 ? t('Boshqa guruhga oʻtkazish') : t('{count} ta talabani boshqa guruhga oʻtkazish', { count: students.length })}
+      description={t('Talaba yangi guruhga oʻtadi va keyingi darslarda shu guruhda taniladi. Oʻtgan darslardagi qatnashuvi saqlanadi.')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t('Bekor qilish')}
+          </Button>
+          <Button icon={<ArrowRightLeft className="size-4" />} disabled={!target} loading={move.isPending} onClick={() => move.mutate()}>
+            {t('Oʻtkazish')}
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-3 text-sm text-ink-800">{students.map((student) => student.name).join(', ')}</p>
+      <Select label={t('Yangi guruh')} value={target} onChange={(event) => setTarget(event.target.value)} required>
+        <option value="">{groups.isPending ? t('Yuklanmoqda…') : t('Tanlang')}</option>
+        {courses.map((course) => (
+          <optgroup key={course} label={t('{n}-kurs', { n: course })}>
+            {options
+              .filter((group) => group.course === course)
+              .map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      </Select>
+      <p className="mt-3 text-sm text-steel-600">{t('Yangi guruhda shu HEMIS ID li talaba boʻlsa, ular avtomatik birlashtiriladi.')}</p>
+    </Modal>
+  )
+}
+
 /** Talabaning HEMIS ID raqami: maydondan chiqqanda (yoki Enter) saqlanadi. */
 function HemisIdField({ row }: { row: GroupStudentRow }) {
   const t = useT()
@@ -182,6 +251,7 @@ export default function GroupStudentsPage() {
   const [selected, setSelected] = useState<number[]>([])
   const [renaming, setRenaming] = useState<GroupStudentRow | null>(null)
   const [merging, setMerging] = useState(false)
+  const [moving, setMoving] = useState<GroupStudentRow[] | null>(null)
 
   const query = useQuery({
     queryKey: ['group-students', id, from, to],
@@ -372,6 +442,11 @@ export default function GroupStudentsPage() {
                               onClick: () => setRenaming(row),
                             },
                             {
+                              label: t('Boshqa guruhga oʻtkazish'),
+                              icon: <ArrowRightLeft className="size-4" />,
+                              onClick: () => setMoving([row]),
+                            },
+                            {
                               label: t('Talaba emas (hisobga olinmasin)'),
                               icon: <EyeOff className="size-4" />,
                               onClick: () => toggleIgnored.mutate(row),
@@ -443,6 +518,9 @@ export default function GroupStudentsPage() {
             <Button size="sm" variant="ghost" className="text-ink-100 hover:bg-white/10" onClick={() => setSelected([])}>
               {t('Bekor qilish')}
             </Button>
+            <Button size="sm" variant="secondary" icon={<ArrowRightLeft className="size-4" />} onClick={() => setMoving(selectedRows)}>
+              {t('Guruhga oʻtkazish')}
+            </Button>
             <Button size="sm" icon={<Combine className="size-4" />} disabled={selectedRows.length < 2} onClick={() => setMerging(true)}>
               {t('Birlashtirish')}
             </Button>
@@ -451,6 +529,17 @@ export default function GroupStudentsPage() {
       )}
 
       {renaming && <RenameModal student={renaming} onClose={() => setRenaming(null)} />}
+      {moving && data && (
+        <MoveModal
+          groupId={data.group.id}
+          students={moving}
+          onClose={() => setMoving(null)}
+          onDone={() => {
+            setMoving(null)
+            setSelected([])
+          }}
+        />
+      )}
       {merging && data && selectedRows.length > 1 && (
         <MergeModal
           groupId={data.group.id}
