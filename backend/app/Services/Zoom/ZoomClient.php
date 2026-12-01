@@ -161,7 +161,14 @@ class ZoomClient
      */
     public function setDisplayName(ZoomAccount $account, string $userIdOrEmail, string $name): void
     {
-        $response = $this->send($account, 'patch', '/users/'.rawurlencode($userIdOrEmail), ['display_name' => mb_substr($name, 0, 128)]);
+        $path = '/users/'.rawurlencode($userIdOrEmail);
+        $payload = ['display_name' => mb_substr($name, 0, 128)];
+        $response = $this->send($account, 'patch', $path, $payload);
+        // Ruxsat ilovaga hozirgina qo'shilgan bo'lsa — saqlangan (eski) tokenda u yo'q: yangi token bilan yana bir urinish.
+        if ($this->missingScope($response)) {
+            $this->token($account, fresh: true);
+            $response = $this->send($account, 'patch', $path, $payload);
+        }
         if ($response->successful()) {
             return;
         }

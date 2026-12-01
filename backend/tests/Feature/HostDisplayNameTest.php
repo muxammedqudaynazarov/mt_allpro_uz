@@ -65,6 +65,28 @@ class HostDisplayNameTest extends TestCase
         $this->assertStringContainsString('user:update:user:admin', $error);
     }
 
+    public function test_scope_added_later_works_without_waiting_for_token_expiry(): void
+    {
+        [$lesson, $host] = $this->lesson();
+        $tokens = 0;
+        $this->fakeZoom([
+            'zoom.us/oauth/token*' => function () use (&$tokens) {
+                $tokens++;
+
+                return Http::response(['access_token' => 'token-'.$tokens, 'expires_in' => 3600]);
+            },
+            // Eski token ruxsatsiz, yangisi — ruxsat bilan.
+            'api.zoom.us/v2/users/*' => fn (Request $request) => $request->hasHeader('Authorization', 'Bearer token-1')
+                ? Http::response(['code' => 4711, 'message' => 'Invalid access token, does not contain scopes:[user:update:user:admin]'], 400)
+                : Http::response(null, 204),
+        ]);
+
+        $this->actingAsUser($lesson->teacher)->postJson("/api/lessons/{$lesson->id}/start")->assertOk();
+
+        $this->assertSame('QUDAYNAZAROV M.S.', $host->refresh()->renamed_to);
+        $this->assertSame(2, $tokens);
+    }
+
     public function test_admin_can_turn_renaming_off(): void
     {
         $this->fakeZoom();
